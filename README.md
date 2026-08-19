@@ -13,7 +13,7 @@ Drizzle support.
 
 The Sites lifecycle CLI runs the locked dependency install before returning this checkout. Edit the source under `app/`, then checkpoint when a coherent milestone is ready to inspect or share. The remote Sites builder runs `npm run build` against the pushed commit. Do not repeat install or build as a normal pre-checkpoint step.
 
-This starter does not use `wrangler.jsonc`.
+The repository includes `wrangler.jsonc` for external Cloudflare Workers deployment. OpenAI Sites-specific binding metadata remains in `.openai/hosting.json`.
 
 `install:ci` is intentionally a single, non-retrying `npm ci`. It refuses a concurrent install for the same project, consumes a matching image-seeded npm cache with `--prefer-offline` while retaining registry fallback for a missing cache object, otherwise downloads and verifies the complete vinext tarball recorded in `package-lock.json`, limits npm to one socket, and terminates a stalled install. `build` applies a short timeout and then validates the Sites artifact. These helpers target Linux and use GNU `timeout`; they are not native macOS scripts.
 
@@ -24,11 +24,26 @@ Scripts that need writable project-scoped home, npm, XDG, and temporary paths us
 - edit site code under `app/`
 - `app/chatgpt-auth.ts` provides optional dispatch-owned ChatGPT sign-in helpers
 - `.openai/hosting.json` declares optional Sites D1 and R2 bindings
+- `wrangler.jsonc` defines the external Cloudflare Worker deployment
 - `vite.config.ts` simulates declared bindings for local development
 - `db/index.ts` reads the D1 binding from the Cloudflare Worker environment
-- `db/schema.ts` starts intentionally empty
-- `examples/d1/` contains an optional D1 example surface
+- `db/schema.ts` contains the application schema
 - `drizzle.config.ts` supports local migration generation when needed
+
+## Cloudflare Deployment
+
+Pushes to `main` run `.github/workflows/deploy-cloudflare.yml`.
+
+The workflow expects these GitHub repository secrets:
+
+- `CLOUDFLARE_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
+
+Deploy manually with:
+
+```bash
+npm run deploy:cloudflare
+```
 
 ## Workspace Auth Headers
 
@@ -52,7 +67,7 @@ export default async function Home() {
   const fullName =
     encodedFullName &&
     requestHeaders.get("oai-authenticated-user-full-name-encoding") ===
-      "percent-encoded-utf-8"
+      "percent-encoded-utf8"
       ? decodeURIComponent(encodedFullName)
       : null;
 
