@@ -10,6 +10,8 @@ const { d1, r2 } = hostingConfig;
 
 // macOS Seatbelt blocks FSEvents, so Codex previews need polling for HMR.
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";
+const isExternalCloudflareDeploy =
+  process.env.CLOUDFLARE_EXTERNAL_DEPLOY === "1";
 
 const localBindingConfig = {
   main: "./worker/index.ts",
@@ -57,7 +59,7 @@ export default defineConfig(async () => {
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         inspectorPort: false,
-        config: localBindingConfig,
+        ...(isExternalCloudflareDeploy ? {} : { config: localBindingConfig }),
       }),
     ],
   };
